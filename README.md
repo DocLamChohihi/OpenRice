@@ -142,6 +142,11 @@ accounts, and Session ID / refresh-token login (including the public-client fall
 continue to work without app credentials. An interactive browser sign-in still needs
 the Azure credentials above.
 
+> **Security note:** the legacy OAuth implementation still puts your
+> `client_secret` in the copied authorize URL as well as in the token exchange.
+> Treat that URL like a password and do not paste it into issues or logs. If you
+> were using the old hard-coded Rise app credentials, rotate that secret now.
+
 ## IntelliJ IDEA
 
 1. Open the repository root and let Gradle sync.
