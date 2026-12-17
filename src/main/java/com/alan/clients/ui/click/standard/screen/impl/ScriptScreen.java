@@ -33,6 +33,7 @@ import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.stream.Collectors;
 import lombok.Generated;
+import net.minecraft.client.Minecraft;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -57,14 +58,16 @@ InstanceAccess {
     public final Listener<BackendS2CEvent> azL = er2 -> {
         if (er2.dd() instanceof rip.vantage.commons.packet.impl.server.community.S2CPacketConfigList) {
             JSONArray jSONArray = ((rip.vantage.commons.packet.impl.server.community.S2CPacketConfigList)er2.dd()).getConfigs();
-            this.azG.clear();
-            for (int i2 = 0; i2 < jSONArray.length(); ++i2) {
-                JSONObject jSONObject = jSONArray.getJSONObject(i2);
-                String string = StringUtils.capitalize(jSONObject.getString("a"));
-                jSONObject.getString("b");
-                String string2 = jSONObject.getString("c");
-                this.azG.add(new ConfigCard("Click to load", string, () -> VantageNetwork.aKB().aKK().sendMessage(new C2SPacketConfigRequest(string2).aJk())));
-            }
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                this.azG.clear();
+                for (int i2 = 0; i2 < jSONArray.length(); ++i2) {
+                    JSONObject jSONObject = jSONArray.getJSONObject(i2);
+                    String string = StringUtils.capitalize(jSONObject.getString("a"));
+                    jSONObject.getString("b");
+                    String string2 = jSONObject.getString("c");
+                    this.azG.add(new ConfigCard("Click to load", string, () -> VantageNetwork.aKB().aKK().sendMessage(new C2SPacketConfigRequest(string2).aJk())));
+                }
+            });
         }
     };
 
@@ -178,8 +181,10 @@ InstanceAccess {
         VantageNetwork.aKB().aKK().sendMessage(new rip.vantage.commons.packet.impl.client.community.C2SPacketConfigListRequest().aJk());
         new Thread(() -> {
             ArrayList<Triple<String, String, String>> arrayList = this.qi();
-            this.azF.clear();
-            arrayList.forEach(ajt2 -> this.azF.add(new ConfigCard("Click to load", (String)ajt2.getFirst(), () -> VantageNetwork.aKB().aKK().sendMessage(new C2SPacketConfig(NetworkUtil.aY("https://raw.githubusercontent.com/risellc/RiseOnlineConfigs/main/" + ((String)ajt2.getFirst()).toLowerCase() + ".json")).aJk()))));
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                this.azF.clear();
+                arrayList.forEach(ajt2 -> this.azF.add(new ConfigCard("Click to load", (String)ajt2.getFirst(), () -> VantageNetwork.aKB().aKK().sendMessage(new C2SPacketConfig(NetworkUtil.aY("https://raw.githubusercontent.com/risellc/RiseOnlineConfigs/main/" + ((String)ajt2.getFirst()).toLowerCase() + ".json")).aJk()))));
+            });
         }).start();
     }
 

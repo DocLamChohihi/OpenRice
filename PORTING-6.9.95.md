@@ -25,8 +25,8 @@ Checkpoint: **2026-12-17**
   env -u JAVA_HOME ./gradlew clean compileJava clientJar --console=plain
   ```
 
-  Output: `build/dist/rise-client.jar` (85,813,111 bytes, SHA-256
-  `83c4777ab14bb3649d1200eb2d7fa526e9b38e1f2f450cabe558ebd39602b230`),
+  Output: `build/dist/rise-client.jar` (85,813,355 bytes, SHA-256
+  `266ea1a9f30b32b5e08bac021bc45de8436e189c90cfbd7663b3835eabc67400`),
   a 6.9.95 versioned build containing the ported modules/modes.
 - Crash audit (2026-12-17): a static scan of the UI, account/auth and file-loading
   paths found several concrete crash classes. Missing Microsoft OAuth credentials are now
@@ -35,7 +35,8 @@ Checkpoint: **2026-12-17**
   accounts/config JSON is logged and rejected without escaping the loader;
   numeric setting fields ignore unfinished input such as `.` or `..`; and
   background account additions and post-login screen switches are scheduled onto
-  the Minecraft thread. The dev launcher now passes username `Rise` with its
+  the Minecraft thread, as are background updates to the ScriptScreen config
+  lists. The dev launcher now passes username `Rise` with its
   offline UUID instead of a null UUID, which removes the profile used by the
   online-mode join NPE. These are static fixes plus small harness checks, not a
   claim that every UI path was exercised in a live window.
