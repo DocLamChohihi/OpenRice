@@ -96,7 +96,7 @@ all default to off.
 - **original obfuscated client:** RiseClient 6.9.5
 - **6.9.95 reference client:** RiseClient 6.9.95
 - **6.9.95 feature port:** merged into the 6.9.5 tree
-- **some deobfuscation, symbol recovery:** completed by Claude™ and Codex™ under human supervision (billionaires should be covering my token costs)
+- **some deobfuscation, symbol recovery:** completed by Codex™ and Deepseek™ under human supervision (billionaire can u giv me 50$ dola pls)
 - **devirtualization, flowdeobf, deobf tool:** anonymous™
 - **Java Deobfuscator**
 - **Recaf**
