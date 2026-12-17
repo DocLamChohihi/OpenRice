@@ -75,7 +75,8 @@ public class ConfigFile extends File implements Bindable {
                 VantageNetwork.aKB().aKK().sendMessage(new C2SPacketConfig(jsonobject.toString()).aJk());
                 Client.a.getConfigManager().mQ().aX();
             }
-        } catch (IOException ioexception) {
+        } catch (IOException | RuntimeException exception) {
+            System.out.println("[ConfigFile] Failed to load config " + this.getFile().getName() + ": " + exception);
             return false;
         }
 

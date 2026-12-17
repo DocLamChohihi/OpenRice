@@ -10,6 +10,7 @@ import com.alan.clients.util.vector.Vector2d;
 import com.alan.clients.ui.menu.component.button.MenuButton;
 import com.alan.clients.ui.menu.component.button.impl.MenuTextButton;
 import com.alan.clients.util.MouseUtil;
+import com.alan.clients.util.account.auth.MicrosoftLogin;
 import com.alan.clients.util.account.impl.MicrosoftAccount;
 import com.alan.clients.util.font.Font;
 import com.alan.clients.util.shader.RiseShaders;
@@ -28,12 +29,14 @@ public class AddMicrosoftScreen extends GuiScreen implements InstanceAccess {
     private static final Font FONT_RENDERER = FontManager.MAIN.a(36, FontWeight.BOLD);
     private static final Font INFO_FONT_RENDERER = FontManager.MAIN.a(18, FontWeight.REGULAR);
     private static AccountViewModel<MicrosoftAccount> accountViewModel;
+    private static boolean microsoftConfigured;
     private static GuiScreen reference;
     private final MenuButton[] menuButtons = new MenuButton[2];
     private Animation animation;
     private static final Runnable CANCEL_RUNNABLE = () -> aEg.displayGuiScreen(new AccountManagerScreen(reference));
+    private static final Runnable SESSION_LOGIN_RUNNABLE = () -> aEg.displayGuiScreen(new AddSessionIDScreen());
     private static final Runnable ADD_RUNNABLE = () -> {
-        if (accountViewModel.getAccount().kW()) {
+        if (accountViewModel != null && accountViewModel.getAccount().kW()) {
             AccountManagerScreen.addAccount(accountViewModel.getAccount());
             CANCEL_RUNNABLE.run();
         }
@@ -49,7 +52,7 @@ public class AddMicrosoftScreen extends GuiScreen implements InstanceAccess {
 
     @Override
     public void drawScreen(int var1, int var2, float var3) {
-        if (accountViewModel.getAccount().kW()) {
+        if (accountViewModel != null && accountViewModel.getAccount().kW()) {
             this.animation.Q(36.0);
         } else {
             this.animation.Q(0.0);
@@ -61,25 +64,55 @@ public class AddMicrosoftScreen extends GuiScreen implements InstanceAccess {
             .c(
                 () -> {
                     FONT_RENDERER.drawString("Log in to your microsoft account", this.width / 2, this.height / 2 - 96 + this.animation.getValue(), Color.WHITE.getRGB());
-                    INFO_FONT_RENDERER.drawString(
-                        "A link has been copied to your clipboard.", this.width / 2, this.height / 2 - 64 + this.animation.getValue(), Color.WHITE.darker().getRGB()
-                    );
-                    INFO_FONT_RENDERER.drawString(
-                        "To load a cookie, please use firefox and install \"Cookie Quick Manager\".",
-                        this.width / 2,
-                        this.height / 2 - 48 + this.animation.getValue(),
-                        Color.WHITE.darker().getRGB()
-                    );
-                    INFO_FONT_RENDERER.drawString(
-                        "To login to your own account, just fill out the form.",
-                        this.width / 2,
-                        this.height / 2 - 32 + this.animation.getValue(),
-                        Color.WHITE.darker().getRGB()
-                    );
+                    if (microsoftConfigured) {
+                        INFO_FONT_RENDERER.drawString(
+                            "A link has been copied to your clipboard.",
+                            this.width / 2,
+                            this.height / 2 - 64 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                        INFO_FONT_RENDERER.drawString(
+                            "Paste it in your browser and sign in with Microsoft.",
+                            this.width / 2,
+                            this.height / 2 - 48 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                        INFO_FONT_RENDERER.drawString(
+                            "Then press Add below.",
+                            this.width / 2,
+                            this.height / 2 - 32 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                    } else {
+                        INFO_FONT_RENDERER.drawString(
+                            "Microsoft login is not configured.",
+                            this.width / 2,
+                            this.height / 2 - 64 + this.animation.getValue(),
+                            Color.WHITE.getRGB()
+                        );
+                        INFO_FONT_RENDERER.drawString(
+                            "Set RISE_MICROSOFT_CLIENT_ID and RISE_MICROSOFT_CLIENT_SECRET",
+                            this.width / 2,
+                            this.height / 2 - 48 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                        INFO_FONT_RENDERER.drawString(
+                            "in the environment, then restart the client.",
+                            this.width / 2,
+                            this.height / 2 - 32 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                        INFO_FONT_RENDERER.drawString(
+                            "Or use Session ID / refresh-token login instead.",
+                            this.width / 2,
+                            this.height / 2 - 16 + this.animation.getValue(),
+                            Color.WHITE.darker().getRGB()
+                        );
+                    }
                     int k = this.width / 2;
                     int l = this.height / 2 + 4;
                     byte b0 = 12;
-                    if (!accountViewModel.getAccount().kW()) {
+                    if (accountViewModel != null && !accountViewModel.getAccount().kW()) {
                         GlStateManager.pushMatrix();
                         GlStateManager.translate(k, l + this.animation.getValue(), 0.0);
                         GlStateManager.pushMatrix();
@@ -114,7 +147,9 @@ public class AddMicrosoftScreen extends GuiScreen implements InstanceAccess {
                     }
                 }
             );
-        accountViewModel.draw();
+        if (accountViewModel != null) {
+            accountViewModel.draw();
+        }
         MenuButton[] aadh = this.menuButtons;
         int i = aadh.length;
 
@@ -143,10 +178,18 @@ public class AddMicrosoftScreen extends GuiScreen implements InstanceAccess {
         byte b1 = 4;
         float f = 196 / 2.0F;
         Vector2d vector2d = new Vector2d(this.width / 2 - 100, this.height / 2 + 76);
-        this.menuButtons[0] = new MenuTextButton(vector2d.x, vector2d.y, f, b0, ADD_RUNNABLE, "Add");
         this.menuButtons[1] = new MenuTextButton(vector2d.x + f + b1, vector2d.y, f, b0, CANCEL_RUNNABLE, "Back");
-        accountViewModel = new AccountViewModel<>(MicrosoftAccount.sn(), this.width / 2 - 100, this.height / 2 + 32, 200.0F, 40.0F);
-        accountViewModel.setScreenHeight(this.height);
+        microsoftConfigured = MicrosoftLogin.isConfigured();
+        if (microsoftConfigured) {
+            this.menuButtons[0] = new MenuTextButton(vector2d.x, vector2d.y, f, b0, ADD_RUNNABLE, "Add");
+            accountViewModel = new AccountViewModel<>(MicrosoftAccount.sn(), this.width / 2 - 100, this.height / 2 + 32, 200.0F, 40.0F);
+            accountViewModel.setScreenHeight(this.height);
+        } else {
+            MenuTextButton sessionButton = new MenuTextButton(vector2d.x, vector2d.y, f, b0, SESSION_LOGIN_RUNNABLE, "SessionID");
+            sessionButton.c(FontManager.MAIN.a(18, FontWeight.BOLD));
+            this.menuButtons[0] = sessionButton;
+            accountViewModel = null;
+        }
         this.animation = new Animation(Easing.EASE_OUT_QUINT, 600L);
         this.animation.setStartValue(-200.0);
     }

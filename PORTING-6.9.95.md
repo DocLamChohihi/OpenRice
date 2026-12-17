@@ -19,15 +19,26 @@ Checkpoint: **2026-12-17**
   tracker JSON, the click-GUI/interface version labels, the login-screen
   version string and the release-workflow default.
 - Final clean build verified on 2026-12-17 after the readable port, version
-  bump, repository cleanup and Java 21 networking fix:
+  bump, repository cleanup, Java 21 networking fix and crash-audit hardening:
 
   ```bash
   env -u JAVA_HOME ./gradlew clean compileJava clientJar --console=plain
   ```
 
-  Output: `build/dist/rise-client.jar` (85,809,234 bytes, SHA-256
-  `4a19e54c1ba7000b676fc2d81bda6efa5e0e119a7c67d1fca9a3a2da7bc83ffa`),
+  Output: `build/dist/rise-client.jar` (85,813,111 bytes, SHA-256
+  `83c4777ab14bb3649d1200eb2d7fa526e9b38e1f2f450cabe558ebd39602b230`),
   a 6.9.95 versioned build containing the ported modules/modes.
+- Crash audit (2026-12-17): a static scan of the UI, account/auth and file-loading
+  paths found several concrete crash classes. Missing Microsoft OAuth credentials are now
+  reported on the Add Microsoft screen instead of throwing during screen init;
+  failed token/refresh exchanges return an empty `LoginData`; malformed
+  accounts/config JSON is logged and rejected without escaping the loader;
+  numeric setting fields ignore unfinished input such as `.` or `..`; and
+  background account additions and post-login screen switches are scheduled onto
+  the Minecraft thread. The dev launcher now passes username `Rise` with its
+  offline UUID instead of a null UUID, which removes the profile used by the
+  online-mode join NPE. These are static fixes plus small harness checks, not a
+  claim that every UI path was exercised in a live window.
 - Networking fix: bundled Netty 4.0.23 epoll cannot access direct-buffer
   addresses on Java 9+, so a source-level shadow of
   `io.netty.channel.epoll.Epoll` reports epoll unavailable and lets Minecraft's

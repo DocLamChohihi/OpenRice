@@ -79,7 +79,7 @@ public class AddSessionIDScreen extends GuiScreen implements InstanceAccess {
             } catch (InterruptedException interruptedexception) {
             }
 
-            CANCEL.run();
+            aEg.addScheduledTask(CANCEL);
         }
     }, "Session Login Thread").start();
     private static final Runnable PASTE_AND_LOGIN = () -> {

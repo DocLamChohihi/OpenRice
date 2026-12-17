@@ -18,6 +18,9 @@ public class MicrosoftAccount extends AltAccount {
     public static MicrosoftAccount sn() {
         MicrosoftAccount aep = new MicrosoftAccount("", "", "", "");
         MicrosoftLogin.getRefreshToken(var1x -> {
+            if (var1x == null || var1x.isEmpty()) {
+                return;
+            }
             aep.bm(var1x);
             aep.se();
         });
@@ -26,16 +29,25 @@ public class MicrosoftAccount extends AltAccount {
 
     @Override
     public boolean se() {
-        if (this.aFe.isEmpty()) {
+        if (this.aFe == null || this.aFe.isEmpty()) {
             return super.se();
         }
 
-        LoginData d = MicrosoftLogin.login(this.aFe);
-        if (!d.sm()) {
-            d = MicrosoftLogin.loginMarketplaceRefreshToken(this.aFe);
+        LoginData d;
+        try {
+            d = MicrosoftLogin.login(this.aFe);
+            if (d == null) {
+                d = new LoginData();
+            }
+            if (!d.sm()) {
+                d = MicrosoftLogin.loginMarketplaceRefreshToken(this.aFe);
+            }
+        } catch (RuntimeException exception) {
+            System.out.println("[MicrosoftAccount] Login failed: " + exception);
+            return false;
         }
 
-        if (!d.sm()) {
+        if (d == null || !d.sm() || d.aCj == null || d.aEL == null || d.aEX == null) {
             return false;
         }
 

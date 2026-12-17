@@ -19,6 +19,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Reader;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -50,17 +51,13 @@ extends com.alan.clients.util.file.File {
         if (!this.getFile().exists()) {
             return false;
         }
-        try {
-            FileReader fileReader = new FileReader(this.getFile());
-            BufferedReader bufferedReader = new BufferedReader(fileReader);
+        List<AltAccount> accounts = new ArrayList<>();
+        try (FileReader fileReader = new FileReader(this.getFile());
+             BufferedReader bufferedReader = new BufferedReader(fileReader)) {
             JsonObject jsonObject = this.A().fromJson((Reader)bufferedReader, JsonObject.class);
-            bufferedReader.close();
-            fileReader.close();
             if (jsonObject == null) {
                 return false;
             }
-            List<AltAccount> list = Client.a.getAltManager().getAccounts();
-            list.clear();
             JsonArray jsonArray = jsonObject.getAsJsonArray("data");
             if (jsonArray != null) {
                 for (int i2 = 0; i2 < jsonArray.size(); ++i2) {
@@ -87,13 +84,17 @@ extends com.alan.clients.util.file.File {
                         System.out.println("purging expired access-only account: " + ael2.getName());
                         continue;
                     }
-                    list.add(ael2);
+                    accounts.add(ael2);
                     System.out.println("loading account: " + ael2.getName());
                 }
             }
+            List<AltAccount> list = Client.a.getAltManager().getAccounts();
+            list.clear();
+            list.addAll(accounts);
             return true;
-        }
-        catch (IOException iOException) {
+        } catch (IOException | RuntimeException exception) {
+            System.out.println("[AccountFile] Failed to load accounts: " + exception);
+            exception.printStackTrace();
             return false;
         }
     }

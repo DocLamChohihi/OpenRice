@@ -109,6 +109,9 @@ public class AccountManagerScreen extends GuiScreen implements InstanceAccess {
     @Override
     public void mouseClicked(int var1, int var2, int var3) {
         for (MenuButton menuButton : MENU_BUTTONS) {
+            if (menuButton == null) {
+                continue;
+            }
             if (MouseUtil.isHovered(menuButton.getX(), menuButton.getY(), menuButton.oM(), menuButton.da(), var1, var2)) {
                 menuButton.runAction();
                 return;
@@ -153,7 +156,12 @@ public class AccountManagerScreen extends GuiScreen implements InstanceAccess {
             this.reorderViewModels();
         } else {
             ACCOUNT_DISPLAY_LIST.clear();
-            ALT_MANAGER.tk();
+            try {
+                ALT_MANAGER.tk();
+            } catch (RuntimeException exception) {
+                System.out.println("[AccountManager] Failed to load saved accounts: " + exception);
+                exception.printStackTrace();
+            }
 
             for (AltAccount altAccount : ALT_MANAGER.getAccounts()) {
                 addDisplay(altAccount);
@@ -164,6 +172,11 @@ public class AccountManagerScreen extends GuiScreen implements InstanceAccess {
     }
 
     public static void addAccount(AltAccount account) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft != null && !minecraft.isCallingFromMinecraftThread()) {
+            minecraft.addScheduledTask(() -> addAccount(account));
+            return;
+        }
         addDisplay(account);
         ALT_MANAGER.getAccounts().add(account);
         ALT_MANAGER.update();

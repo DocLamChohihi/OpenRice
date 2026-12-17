@@ -179,11 +179,11 @@ public class AddCookieScreen extends GuiScreen implements InstanceAccess {
 
                         String s9 = MicrosoftLogin.extractRefreshTokenFromCookies(stringbuilder1.toString());
                         MicrosoftAccount aep = new MicrosoftAccount(f.name, f.aEZ, e.access_token, s9);
-                        System.out.println("Name: " + f.name + ", UUID: " + f.aEZ + ", AccessToken: " + e.access_token);
                         aep.se();
-                        System.out.println("[DEBUG] Proceeding to CANCEL_RUNNABLE");
-                        AccountManagerScreen.addAccount(aep);
-                        CANCEL_RUNNABLE.run();
+                        aEg.addScheduledTask(() -> {
+                            AccountManagerScreen.addAccount(aep);
+                            CANCEL_RUNNABLE.run();
+                        });
                     }
                 } catch (Exception exception) {
                     System.out.println("[DEBUG] Exception during login: " + exception.getMessage());

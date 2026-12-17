@@ -134,8 +134,12 @@ public class NumberValueComponent extends ValueComponent {
             if (this.azm.getText().isEmpty()) {
                 numbervalue.n(numbervalue.getDefaultValue());
             } else {
-                double text = Double.parseDouble(this.azm.getText());
-                numbervalue.n(text);
+                try {
+                    double text = Double.parseDouble(this.azm.getText());
+                    numbervalue.n(text);
+                } catch (NumberFormatException numberformatexception) {
+                    // Ignore malformed input (for example ".." or a lone ".") and keep the current value.
+                }
             }
 
             this.azm.setSelected(false);

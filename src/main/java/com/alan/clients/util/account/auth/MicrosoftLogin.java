@@ -32,10 +32,15 @@ public class MicrosoftLogin {
     // Bring your own Azure app credentials: this repository ships none. See README.md.
     private static final String CLIENT_ID = setting("rise.microsoft.clientId", "RISE_MICROSOFT_CLIENT_ID");
     private static final String CLIENT_SECRET = setting("rise.microsoft.clientSecret", "RISE_MICROSOFT_CLIENT_SECRET");
+    private static final String NOT_CONFIGURED_MESSAGE =
+            "Microsoft login is not configured. Set RISE_MICROSOFT_CLIENT_ID and "
+                    + "RISE_MICROSOFT_CLIENT_SECRET (or the rise.microsoft.clientId and "
+                    + "rise.microsoft.clientSecret system properties) to your own Azure app credentials.";
     private static final int PORT = 8247;
     private static HttpServer server;
     static Consumer<String> callback;
     static final Gson gson;
+    private static volatile boolean notConfiguredLogged;
 
     private static String setting(String property, String environment) {
         String value = System.getProperty(property);
@@ -45,13 +50,23 @@ public class MicrosoftLogin {
         return value == null ? "" : value;
     }
 
-    private static void requireCredentials() {
-        if (CLIENT_ID.isEmpty() || CLIENT_SECRET.isEmpty()) {
-            throw new IllegalStateException(
-                    "Microsoft login is not configured. Set RISE_MICROSOFT_CLIENT_ID and "
-                            + "RISE_MICROSOFT_CLIENT_SECRET (or the rise.microsoft.clientId and "
-                            + "rise.microsoft.clientSecret system properties) to your own Azure app credentials.");
+    public static boolean isConfigured() {
+        return !CLIENT_ID.isEmpty() && !CLIENT_SECRET.isEmpty();
+    }
+
+    /**
+     * Missing OAuth credentials must never kill a UI or networking thread. Return
+     * true so callers can fail gracefully instead.
+     */
+    private static boolean missingCredentials() {
+        if (isConfigured()) {
+            return false;
         }
+        if (!notConfiguredLogged) {
+            notConfiguredLogged = true;
+            System.out.println("[MicrosoftLogin] " + NOT_CONFIGURED_MESSAGE);
+        }
+        return true;
     }
 
     private static void browse(String string) {
@@ -70,21 +85,37 @@ public class MicrosoftLogin {
     }
 
     public static void getRefreshToken(Consumer<String> consumer) {
-        requireCredentials();
+        if (missingCredentials()) {
+            return;
+        }
         callback = consumer;
         MicrosoftLogin.startServer();
-        MicrosoftLogin.copy("https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&response_type=code&redirect_uri=http://localhost:8247&scope=XboxLive.signin%20offline_access&prompt=select_account");
+        try {
+            MicrosoftLogin.copy(
+                "https://login.live.com/oauth20_authorize.srf?client_id="
+                    + CLIENT_ID
+                    + "&client_secret="
+                    + CLIENT_SECRET
+                    + "&response_type=code&redirect_uri=http://localhost:8247&scope=XboxLive.signin%20offline_access&prompt=select_account"
+            );
+        } catch (RuntimeException exception) {
+            System.out.println("[MicrosoftLogin] Could not copy OAuth URL to the clipboard: " + exception);
+        }
     }
 
     public static void getRefreshTokenAndOpenBrowser(Consumer<String> consumer) {
-        requireCredentials();
+        if (missingCredentials()) {
+            return;
+        }
         callback = consumer;
         MicrosoftLogin.startServer();
         MicrosoftLogin.browse("https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&response_type=code&redirect_uri=http://localhost:8247&scope=XboxLive.signin%20offline_access&prompt=select_account");
     }
 
     public static String extractRefreshTokenFromCookies(String string) {
-        requireCredentials();
+        if (missingCredentials()) {
+            return "";
+        }
         if (string == null || string.trim().isEmpty()) {
             return "";
         }
@@ -137,12 +168,54 @@ public class MicrosoftLogin {
     }
 
     public static LoginData login(String string) {
-        requireCredentials();
-        return MicrosoftLogin.loginWithMicrosoftAccessToken(gson.fromJson(Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + MicrosoftLogin.formValue(CLIENT_ID) + "&client_secret=" + MicrosoftLogin.formValue(CLIENT_SECRET) + "&refresh_token=" + MicrosoftLogin.formValue(string) + "&grant_type=refresh_token&redirect_uri=" + MicrosoftLogin.formValue("http://localhost:8247") + "&prompt=select_account", false), AuthTokenResponse.class), string);
+        if (missingCredentials() || string == null || string.trim().isEmpty()) {
+            return new LoginData();
+        }
+        try {
+            AuthTokenResponse authTokenResponse = gson.fromJson(
+                Browser.postExternal(
+                    "https://login.live.com/oauth20_token.srf",
+                    "client_id="
+                        + MicrosoftLogin.formValue(CLIENT_ID)
+                        + "&client_secret="
+                        + MicrosoftLogin.formValue(CLIENT_SECRET)
+                        + "&refresh_token="
+                        + MicrosoftLogin.formValue(string)
+                        + "&grant_type=refresh_token&redirect_uri="
+                        + MicrosoftLogin.formValue("http://localhost:8247")
+                        + "&prompt=select_account",
+                    false
+                ),
+                AuthTokenResponse.class
+            );
+            return MicrosoftLogin.loginWithMicrosoftAccessToken(authTokenResponse, string);
+        } catch (RuntimeException exception) {
+            System.out.println("[MicrosoftLogin] Microsoft token exchange failed: " + exception);
+            return new LoginData();
+        }
     }
 
     public static LoginData loginMarketplaceRefreshToken(String string) {
-        return MicrosoftLogin.loginWithMicrosoftAccessToken(gson.fromJson(Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=00000000402B5328&grant_type=refresh_token&refresh_token=" + MicrosoftLogin.formValue(string) + "&scope=" + MicrosoftLogin.formValue("service::user.auth.xboxlive.com::MBI_SSL"), false), AuthTokenResponse.class), string);
+        if (string == null || string.trim().isEmpty()) {
+            return new LoginData();
+        }
+        try {
+            AuthTokenResponse authTokenResponse = gson.fromJson(
+                Browser.postExternal(
+                    "https://login.live.com/oauth20_token.srf",
+                    "client_id=00000000402B5328&grant_type=refresh_token&refresh_token="
+                        + MicrosoftLogin.formValue(string)
+                        + "&scope="
+                        + MicrosoftLogin.formValue("service::user.auth.xboxlive.com::MBI_SSL"),
+                    false
+                ),
+                AuthTokenResponse.class
+            );
+            return MicrosoftLogin.loginWithMicrosoftAccessToken(authTokenResponse, string);
+        } catch (RuntimeException exception) {
+            System.out.println("[MicrosoftLogin] Marketplace token refresh failed: " + exception);
+            return new LoginData();
+        }
     }
 
     private static LoginData loginWithMicrosoftAccessToken(AuthTokenResponse authTokenResponse, String string) {
@@ -160,15 +233,19 @@ public class MicrosoftLogin {
             return new LoginData();
         }
         XblXstsResponse g3 = gson.fromJson(Browser.postExternal("https://xsts.auth.xboxlive.com/xsts/authorize", "{\"Properties\":{\"SandboxId\":\"RETAIL\",\"UserTokens\":[\"" + g2.Token + "\"]},\"RelyingParty\":\"rp://api.minecraftservices.com/\",\"TokenType\":\"JWT\"}", true), XblXstsResponse.class);
-        if (g3 == null) {
+        if (g3 == null || g3.Token == null || g3.Token.isEmpty()) {
             return new LoginData();
         }
         McResponse mcResponse = gson.fromJson(Browser.postExternal("https://api.minecraftservices.com/authentication/login_with_xbox", "{\"identityToken\":\"XBL3.0 x=" + g2.DisplayClaims.xui[0].uhs + ";" + g3.Token + "\"}", true), McResponse.class);
-        if (mcResponse == null) {
+        if (mcResponse == null || mcResponse.access_token == null || mcResponse.access_token.isEmpty()) {
             return new LoginData();
         }
         ProfileResponse profileResponse = gson.fromJson(Browser.getBearerResponse("https://api.minecraftservices.com/minecraft/profile", mcResponse.access_token), ProfileResponse.class);
-        if (profileResponse == null) {
+        if (profileResponse == null
+                || profileResponse.aEZ == null
+                || profileResponse.aEZ.isEmpty()
+                || profileResponse.name == null
+                || profileResponse.name.isEmpty()) {
             return new LoginData();
         }
         return new LoginData(mcResponse.access_token, string2, profileResponse.aEZ, profileResponse.name);
@@ -254,13 +331,18 @@ public class MicrosoftLogin {
         }
 
         private void bk(String string) {
-            String string2 = Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + CLIENT_ID + "&code=" + string + "&client_secret=" + CLIENT_SECRET + "&grant_type=authorization_code&redirect_uri=http://localhost:8247", false);
-            AuthTokenResponse authTokenResponse = gson.fromJson(string2, AuthTokenResponse.class);
-            if (authTokenResponse == null) {
-                callback.accept(null);
+            Consumer<String> current = callback;
+            if (current == null) {
                 return;
             }
-            callback.accept(authTokenResponse.refresh_token);
+            try {
+                String string2 = Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + CLIENT_ID + "&code=" + string + "&client_secret=" + CLIENT_SECRET + "&grant_type=authorization_code&redirect_uri=http://localhost:8247", false);
+                AuthTokenResponse authTokenResponse = gson.fromJson(string2, AuthTokenResponse.class);
+                current.accept(authTokenResponse == null ? null : authTokenResponse.refresh_token);
+            } catch (RuntimeException exception) {
+                System.out.println("[MicrosoftLogin] OAuth code exchange failed: " + exception);
+                current.accept(null);
+            }
         }
 
         private void a(HttpExchange httpExchange, String string) throws java.io.IOException {

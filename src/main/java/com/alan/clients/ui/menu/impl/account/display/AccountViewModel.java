@@ -125,7 +125,12 @@ public class AccountViewModel<T extends AltAccount> implements MenuColors, Insta
             }
         }
 
-        return this.account.se();
+        try {
+            return this.account.se();
+        } catch (RuntimeException exception) {
+            System.out.println("[AccountManager] Failed to switch account: " + exception);
+            return false;
+        }
     }
 
     private void renderHead(double var1, double var3, int var5) {

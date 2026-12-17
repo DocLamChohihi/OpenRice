@@ -52,7 +52,11 @@ public final class MicrosoftCookieAuth {
                         LoginData d = flag ? bs(s1) : MicrosoftLogin.loginMarketplaceRefreshToken(s2);
                         if (d != null && d.sm()) {
                             if (s.isEmpty()) {
-                                Minecraft.getMinecraft().setSession(new Session(d.aCj, d.aEL, d.aEX, "mojang"));
+                                Minecraft minecraft = Minecraft.getMinecraft();
+                                if (minecraft != null) {
+                                    Session session = new Session(d.aCj, d.aEL, d.aEX, "mojang");
+                                    minecraft.addScheduledTask(() -> minecraft.setSession(session));
+                                }
                                 s = d.aCj;
                             }
 

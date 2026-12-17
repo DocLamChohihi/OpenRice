@@ -190,8 +190,14 @@ public class BoundsNumberValueComponent extends ValueComponent {
             BoundsNumberValue boundsnumbervalue = (BoundsNumberValue)this.value;
             String[] astring = this.ayS.getText().split(" ");
             if (!this.ayS.isEmpty() && astring.length == 2 && !astring[0].replace(" ", "").isEmpty() && !astring[1].replace(" ", "").isEmpty()) {
-                boundsnumbervalue.n(Double.parseDouble(astring[0]));
-                boundsnumbervalue.a(Double.parseDouble(astring[1]));
+                try {
+                    double first = Double.parseDouble(astring[0]);
+                    double second = Double.parseDouble(astring[1]);
+                    boundsnumbervalue.n(first);
+                    boundsnumbervalue.a(second);
+                } catch (NumberFormatException numberformatexception) {
+                    // Ignore malformed input and keep the current bounds.
+                }
             } else {
                 boundsnumbervalue.n(boundsnumbervalue.getDefaultValue());
                 boundsnumbervalue.a(boundsnumbervalue.wB());

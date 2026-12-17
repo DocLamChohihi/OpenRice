@@ -85,6 +85,10 @@ in your launcher's `versions/` directory and select it.
 ```
 
 The task provisions `run/` with 1.8.9 assets and natives, then launches the client.
+The development session defaults to username `Rise` with a valid offline UUID, so
+offline-mode servers work immediately. Online-mode servers still need a real account:
+log one in through **Alts** (or pass `--username`/`--uuid` yourself); the default dev
+session only ever has an access token of `0`.
 If you prefer to summon Java by hand:
 
 ```bash
@@ -119,13 +123,24 @@ see this error, you are launching an old jar or the wrong Netty — check the st
 The repository does not contain the original client's Microsoft OAuth app secret.
 If you want the in-client Microsoft login flow, bring your own Azure app:
 
-- environment variables: `RISE_MICROSOFT_CLIENT_ID` and `RISE_MICROSOFT_CLIENT_SECRET`
-- or system properties: `-Drise.microsoft.clientId=...` and
-  `-Drise.microsoft.clientSecret=...`
+- environment variables:
 
-Without credentials the Microsoft login path fails with a clear "not configured"
-message instead of quietly doing nothing. Existing offline/local accounts are
-unaffected.
+  ```bash
+  RISE_MICROSOFT_CLIENT_ID=your-client-id \
+  RISE_MICROSOFT_CLIENT_SECRET=your-client-secret \
+  ./gradlew run
+  ```
+
+  The Gradle `run` task forks a JVM, so these environment variables are inherited
+  automatically. Gradle `-D` flags are not forwarded to that forked JVM.
+- or system properties (use these for a direct launch or from an IDE):
+  `-Drise.microsoft.clientId=...` and `-Drise.microsoft.clientSecret=...`
+
+Without credentials **Add Microsoft** no longer throws; the screen explains what is
+missing and offers a **SessionID** shortcut. Saved access tokens, offline/cracked
+accounts, and Session ID / refresh-token login (including the public-client fallback)
+continue to work without app credentials. An interactive browser sign-in still needs
+the Azure credentials above.
 
 ## IntelliJ IDEA
 
@@ -146,6 +161,8 @@ Boolean toggles default to off.
 | `-Drise.auth.username=<name>` | username for the auth entry point |
 | `-Drise.auth.autologin=true` | skip the login screen |
 | `-Drise.gameDir=<path>` | game directory |
+| `-Drise.username=<name>` | initial development username (default `Rise`) |
+| `-Drise.uuid=<uuid>` | initial development profile UUID (defaults to the offline UUID for the username) |
 | `-Drise.microsoft.clientId=<id>` | Microsoft OAuth client ID (or use the env var) |
 | `-Drise.microsoft.clientSecret=<secret>` | Microsoft OAuth client secret (or use the env var) |
 | `-Drise.protection.anticrack=true` | anti-crack environment scan |

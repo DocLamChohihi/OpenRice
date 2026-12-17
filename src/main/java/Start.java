@@ -1,6 +1,8 @@
 import com.alan.clients.Client;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.UUID;
 import net.minecraft.client.main.Main;
 
 public class Start {
@@ -16,6 +18,10 @@ public class Start {
         File file1 = gameDir != null && !gameDir.isEmpty()
                 ? new File(gameDir)
                 : new File(s2, ".minecraft/");
+        String username = System.getProperty("rise.username", "Rise");
+        String uuid = System.getProperty(
+                "rise.uuid",
+                UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes(StandardCharsets.UTF_8)).toString());
         boolean flag = !System.getProperty("os.name").toLowerCase().contains("mac");
         Main.main(
             concat(
@@ -24,6 +30,10 @@ public class Start {
                     Client.b,
                     "--accessToken",
                     "0",
+                    "--username",
+                    username,
+                    "--uuid",
+                    uuid,
                     "--gameDir",
                     flag ? new File(file1, ".").getAbsolutePath() : "",
                     "--assetsDir",
