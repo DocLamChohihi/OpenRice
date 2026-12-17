@@ -47,9 +47,14 @@ Checkpoint: **2026-12-17**
   the final client jar; no JVM `--add-opens` flags are required.
 - Public-repository cleanup: the OAuth client credentials and personal
   paths/usernames were removed from the source, Microsoft login reads its
-  credentials from the environment or system properties, the raw decompiler
-  evidence was moved to an offline archive, and the Gradle project was
-  flattened to the repository root.
+  credentials from `RISE_MICROSOFT_CLIENT_ID` / `RISE_MICROSOFT_CLIENT_SECRET`
+  (or the `rise.microsoft.clientId` / `rise.microsoft.clientSecret` system
+  properties), the raw decompiler evidence was moved to an offline archive, and
+  the Gradle project was flattened to the repository root.
+- OAuth security note: the legacy browser flow still puts the supplied
+  `client_secret` in the copied authorize URL as well as in the token exchange.
+  Treat that URL as sensitive, and rotate any credentials that may have been
+  exposed in older builds.
 - Failed-method triage completed on 2026-12-17: 20 of the 24 primary
   decompilation failures need no feature change (12 behaviourally unchanged
   gameplay bodies and 8 base-equivalent infrastructure/auth/UI/replay/minecraft
